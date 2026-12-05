@@ -1,0 +1,470 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stock Prediction Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+:root{
+  --bg:#f4f6fb; --bg-glow:#e3e9ff; --card:#ffffff; --card-2:#f7f8fc; --line:#e4e8f1;
+  --text:#121a2d; --muted:#65708a; --accent:#5b6cff; --accent-soft:#eceeff;
+  --up:#0f9d6b; --up-soft:#e2f6ee; --down:#e0425a; --down-soft:#fdeaed;
+  --shadow:0 1px 2px rgba(18,26,45,.04),0 8px 28px rgba(18,26,45,.06);
+  --radius:18px;
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    --bg:#0b0f1a; --bg-glow:#17204a; --card:#121827; --card-2:#171e30; --line:#232c42;
+    --text:#e8ecf7; --muted:#8b96b2; --accent:#7c8bff; --accent-soft:#222a52;
+    --up:#34d399; --up-soft:#10302a; --down:#fb7185; --down-soft:#3a1822;
+    --shadow:0 1px 2px rgba(0,0,0,.3),0 10px 30px rgba(0,0,0,.35);
+  }
+}
+*{box-sizing:border-box;margin:0}
+html{-webkit-text-size-adjust:100%}
+body{
+  font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  color:var(--text);background:var(--bg);line-height:1.5;min-height:100vh;
+  background-image:radial-gradient(900px 420px at 80% -10%,var(--bg-glow),transparent 70%);
+  background-repeat:no-repeat;
+}
+.wrap{max-width:1180px;margin:0 auto;padding:32px 20px 56px}
+
+/* header */
+header{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-end;justify-content:space-between;margin-bottom:26px}
+.brand{display:flex;align-items:center;gap:14px}
+.logo{width:46px;height:46px;border-radius:14px;display:grid;place-items:center;color:#fff;
+  background:linear-gradient(135deg,var(--accent),#9b6bff);box-shadow:0 8px 20px rgba(91,108,255,.35)}
+.logo svg{width:24px;height:24px}
+h1{font-size:1.55rem;font-weight:700;letter-spacing:-.02em}
+.sub{color:var(--muted);font-size:.92rem}
+.chips{display:flex;flex-wrap:wrap;gap:10px}
+.chip{background:var(--card);border:1px solid var(--line);border-radius:999px;padding:7px 14px;font-size:.82rem;
+  color:var(--muted);display:flex;gap:8px;align-items:center;box-shadow:var(--shadow)}
+.chip b{color:var(--text);font-weight:600;font-family:"JetBrains Mono",ui-monospace,monospace;font-size:.82rem}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--accent)}
+
+/* kpis */
+.kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:22px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:18px 20px;box-shadow:var(--shadow)}
+.kpi .label{font-size:.78rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-weight:600}
+.kpi .val{display:flex;align-items:baseline;gap:10px;margin-top:6px}
+.kpi .tick{font-size:1.5rem;font-weight:700;letter-spacing:-.02em}
+.kpi .num{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:.95rem;font-weight:500}
+.up{color:var(--up)} .down{color:var(--down)}
+
+/* layout */
+.grid{display:grid;grid-template-columns:1.15fr .85fr;gap:20px;align-items:start}
+.full{grid-column:1/-1}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden}
+.card-h{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;padding:18px 22px 6px}
+.card-h h2{font-size:1.05rem;font-weight:650;letter-spacing:-.01em}
+.card-h p{font-size:.82rem;color:var(--muted);margin-top:2px}
+.card-b{padding:12px 22px 22px}
+
+/* segmented toggle */
+.seg{display:inline-flex;background:var(--card-2);border:1px solid var(--line);border-radius:12px;padding:3px;gap:2px}
+.seg button{font:inherit;font-size:.8rem;font-weight:600;border:0;background:transparent;color:var(--muted);
+  padding:6px 14px;border-radius:9px;cursor:pointer;display:flex;align-items:center;gap:6px;transition:.15s}
+.seg button svg{width:14px;height:14px}
+.seg button:hover{color:var(--text)}
+.seg button[aria-pressed="true"]{background:var(--card);color:var(--accent);box-shadow:0 1px 4px rgba(18,26,45,.12)}
+.tools{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+select{font:inherit;font-size:.82rem;font-weight:600;color:var(--text);background:var(--card-2);border:1px solid var(--line);
+  border-radius:10px;padding:7px 12px;cursor:pointer}
+
+/* tables */
+.tbl-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:14px}
+table{width:100%;border-collapse:collapse;font-size:.9rem;min-width:420px}
+th,td{padding:12px 16px;text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+thead th{background:var(--card-2);color:var(--muted);font-size:.74rem;text-transform:uppercase;letter-spacing:.07em;font-weight:650;
+  border-bottom:1px solid var(--line)}
+tbody tr+tr td{border-top:1px solid var(--line)}
+tbody tr:hover td{background:var(--card-2)}
+td.mono,.mono{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:.86rem}
+.stock{display:flex;align-items:center;gap:12px;font-weight:600}
+.avatar{width:32px;height:32px;border-radius:10px;display:grid;place-items:center;font-size:.68rem;font-weight:700;color:#fff;flex:none}
+.pill{display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:999px;font-weight:600;font-size:.82rem;
+  font-family:"JetBrains Mono",ui-monospace,monospace}
+.pill.up{background:var(--up-soft)} .pill.down{background:var(--down-soft)} .pill.flat{background:var(--card-2);color:var(--muted)}
+.pill svg{width:11px;height:11px}
+
+/* tracker table */
+.tracker th.grp{text-align:center;border-left:1px solid var(--line);color:var(--text);font-size:.78rem}
+.tracker th.sub{border-left:1px solid var(--line);font-size:.68rem}
+.tracker td.c{border-left:1px solid var(--line)}
+.tracker th:first-child,.tracker td:first-child{position:sticky;left:0;z-index:2;background:var(--card);border-right:1px solid var(--line)}
+.tracker thead th:first-child{background:var(--card-2)}
+.tracker tbody tr:hover td:first-child{background:var(--card-2)}
+.tracker table{min-width:900px}
+.tracker .act{font-weight:600}
+.hint{font-size:.78rem;color:var(--muted);margin-top:10px}
+
+/* charts */
+.chart-box{position:relative;height:340px}
+.chart-box.tall{height:420px}
+.doughnut-wrap{display:grid;grid-template-columns:minmax(0,1fr);gap:18px;justify-items:center}
+.doughnut-box{position:relative;width:100%;max-width:300px;aspect-ratio:1}
+.center-label{position:absolute;inset:0;display:grid;place-content:center;text-align:center;pointer-events:none}
+.center-label b{font-size:1.7rem;font-weight:700;letter-spacing:-.02em}
+.center-label span{font-size:.75rem;color:var(--muted);text-transform:uppercase;letter-spacing:.08em}
+.legend{width:100%;display:grid;gap:8px}
+.lg{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:12px;background:var(--card-2);border:1px solid var(--line);font-size:.88rem}
+.lg i{width:12px;height:12px;border-radius:4px;flex:none}
+.lg .name{font-weight:600}
+.lg .bar{flex:1;height:6px;background:var(--line);border-radius:6px;overflow:hidden}
+.lg .bar span{display:block;height:100%;border-radius:6px}
+.lg .v{font-family:"JetBrains Mono",ui-monospace,monospace;font-weight:500}
+.empty{color:var(--muted);text-align:center;padding:40px 0;font-size:.9rem}
+.filter{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;margin-bottom:14px}
+.filter-h{display:flex;align-items:center;gap:6px;font-size:.78rem;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+.filter-h button{font:inherit;font-size:.74rem;font-weight:600;text-transform:none;letter-spacing:0;color:var(--accent);background:transparent;border:1px solid var(--line);border-radius:8px;padding:3px 9px;cursor:pointer}
+.filter-h button:hover{background:var(--card-2)}
+.pills{display:flex;flex-wrap:wrap;gap:6px}
+.stk{font:inherit;font-family:"JetBrains Mono",ui-monospace,monospace;font-size:.78rem;font-weight:600;display:inline-flex;align-items:center;gap:7px;
+  padding:5px 11px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--muted);cursor:pointer;transition:.15s}
+.stk i{width:8px;height:8px;border-radius:50%;background:var(--c);opacity:.35}
+.stk:hover{color:var(--text)}
+.stk[aria-pressed="true"]{color:var(--text);background:var(--card-2);border-color:var(--c)}
+.stk[aria-pressed="true"] i{opacity:1}
+.stat-row{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+
+/* states */
+.error{background:var(--down-soft);color:var(--down);border:1px solid var(--down);border-radius:14px;padding:16px 20px;margin-bottom:20px;font-size:.9rem}
+.error code{font-family:"JetBrains Mono",monospace;background:rgba(0,0,0,.08);padding:2px 6px;border-radius:6px}
+.skeleton .card-b,.skeleton .kpi{position:relative;min-height:120px}
+.skeleton .card-b::after,.skeleton .kpi::after{content:"";position:absolute;inset:14px 22px;border-radius:12px;
+  background:linear-gradient(90deg,var(--card-2) 25%,var(--line) 50%,var(--card-2) 75%);background-size:200% 100%;animation:sh 1.3s infinite}
+@keyframes sh{to{background-position:-200% 0}}
+footer{margin-top:28px;text-align:center;color:var(--muted);font-size:.78rem}
+[hidden]{display:none!important}
+
+@media (max-width:900px){
+  .grid{grid-template-columns:1fr}
+  .kpis{grid-template-columns:1fr}
+}
+@media (max-width:520px){
+  .avatar{display:none}
+  #pred-table th,#pred-table td{padding-left:10px;padding-right:10px}
+  .wrap{padding:22px 14px 40px}
+  h1{font-size:1.3rem}
+  .card-h,.card-b{padding-left:16px;padding-right:16px}
+  th,td{padding:11px 12px}
+}
+</style>
+</head>
+<body>
+<div class="wrap" id="app">
+  <header>
+    <div class="brand">
+      <div class="logo" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg>
+      </div>
+      <div>
+        <h1>Stock Prediction Dashboard</h1>
+        <div class="sub">Model forecasts, expected returns and portfolio allocation</div>
+      </div>
+    </div>
+    <div class="chips">
+      <div class="chip"><span class="dot"></span>Today <b id="m-today">—</b></div>
+      <div class="chip"><span class="dot" style="background:var(--up)"></span>Predicting for <b id="m-pred">—</b></div>
+    </div>
+  </header>
+
+  <div id="error" class="error" hidden></div>
+
+  <section class="kpis" id="kpis">
+    <div class="kpi"><div class="label">Highest predicted return</div><div class="val"><span class="tick">—</span></div></div>
+    <div class="kpi"><div class="label">Lowest predicted return</div><div class="val"><span class="tick">—</span></div></div>
+    <div class="kpi"><div class="label">Largest portfolio allocation</div><div class="val"><span class="tick">—</span></div></div>
+  </section>
+
+  <main class="grid skeleton" id="grid">
+    <!-- Predictions -->
+    <section class="card">
+      <div class="card-h">
+        <div><h2>Predictions</h2><p>Predicted price and return for <span id="d1">—</span></p></div>
+        <div class="tools">
+          <div class="seg" data-target="pred" role="group" aria-label="Predictions view">
+            <button data-view="table" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 4v16"/></svg>Table</button>
+            <button data-view="chart" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/></svg>Chart</button>
+          </div>
+        </div>
+      </div>
+      <div class="card-b">
+        <div id="pred-table"><div class="tbl-wrap"><table><thead><tr><th>Stock</th><th>Predicted price</th><th>Predicted return</th></tr></thead><tbody id="pred-body"></tbody></table></div></div>
+        <div id="pred-chart" hidden>
+          <div class="tools" style="margin-bottom:10px">
+            <div class="seg" id="pred-metric" role="group" aria-label="Metric">
+              <button data-metric="returns" aria-pressed="true">Return %</button>
+              <button data-metric="price" aria-pressed="false">Price $</button>
+            </div>
+          </div>
+          <div class="chart-box"><canvas id="pred-canvas"></canvas></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Portfolio -->
+    <section class="card">
+      <div class="card-h">
+        <div><h2>Optimized portfolio spread</h2><p>Suggested allocation across holdings</p></div>
+      </div>
+      <div class="card-b">
+        <div class="doughnut-wrap">
+          <div class="doughnut-box">
+            <canvas id="pf-canvas"></canvas>
+            <div class="center-label"><b id="pf-count">—</b><span>holdings</span></div>
+          </div>
+          <div class="legend" id="pf-legend"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Performance -->
+    <section class="card full">
+      <div class="card-h">
+        <div><h2>Performance tracker</h2><p>Predicted vs. actual closing price by day</p></div>
+        <div class="tools">
+          <div class="seg" data-target="perf" role="group" aria-label="Performance view">
+            <button data-view="table" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 4v16"/></svg>Table</button>
+            <button data-view="chart" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M3 17l5-5 4 4 8-9"/></svg>Chart</button>
+          </div>
+        </div>
+      </div>
+      <div class="card-b">
+        <div id="perf-table" class="tracker">
+          <div class="tbl-wrap"><table><thead id="perf-head"></thead><tbody id="perf-body"></tbody></table></div>
+          <div class="hint">Scroll sideways to see every stock. Dates stay pinned on the left.</div>
+        </div>
+        <div id="perf-chart" hidden>
+          <div class="filter" role="group" aria-label="Filter stocks">
+            <div class="filter-h"><span>Stocks</span><button type="button" id="pf-all">All</button><button type="button" id="pf-none">None</button></div>
+            <div class="pills" id="perf-pills"></div>
+          </div>
+          <div class="chart-box tall"><canvas id="perf-canvas"></canvas></div>
+          <div class="stat-row" id="perf-stats"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>Model outputs for information only — not financial advice.</footer>
+</div>
+
+<script>
+/* ---------- CONFIG ---------- */
+// Route in your FastAPI app that returns the JSON. Override quickly with ?api=/your-route
+const API_URL = new URLSearchParams(location.search).get('api') || '/predictions';
+
+/* ---------- helpers ---------- */
+const $ = (s, r=document) => r.querySelector(s);
+const PALETTE = ['#5b6cff','#22c1c3','#f5a524','#e0425a','#9b6bff','#2fbf71','#ff7a45','#3b9eff','#d946ef','#84cc16','#06b6d4','#f43f5e'];
+const num = v => typeof v === 'number' ? v : parseFloat(String(v).replace(/[%$,\s]/g,''));
+const usd = v => '$' + v.toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2});
+const pct = v => (v>0?'+':'') + v.toFixed(2) + '%';
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const arrow = up => up
+  ? '<svg viewBox="0 0 12 12" fill="currentColor"><path d="M6 1l5 8H1z"/></svg>'
+  : '<svg viewBox="0 0 12 12" fill="currentColor"><path d="M6 11L1 3h10z"/></svg>';
+
+let DATA = null, STOCKS = [], COLOR = {};
+const charts = {};
+const state = { pred:'table', perf:'table', metric:'returns', perfSel:null };
+
+/* ---------- load ---------- */
+async function load(){
+  try{
+    const res = await fetch(API_URL);
+    if(!res.ok) throw new Error('HTTP ' + res.status);
+    DATA = await res.json();
+    $('#error').hidden = true;
+    render();
+  }catch(err){
+    const e = $('#error');
+    e.hidden = false;
+    e.innerHTML = `Couldn't load data from <code>${API_URL}</code> (${err.message}). Check the route in <code>API_URL</code> at the top of the script, or open this page with <code>?api=/your-route</code>.`;
+  }
+}
+
+/* ---------- render ---------- */
+function render(){
+  const d = DATA;
+  STOCKS = Object.keys(d.predictions);
+  STOCKS.forEach((s,i)=> COLOR[s] = PALETTE[i % PALETTE.length]);
+  $('#grid').classList.remove('skeleton');
+  $('#m-today').textContent = d.today;
+  $('#m-pred').textContent = d.prediction_date;
+  $('#d1').textContent = d.prediction_date;
+
+  const ret = {}, price = {}, alloc = {};
+  STOCKS.forEach(s => { price[s]=num(d.predictions[s]); ret[s]=num(d.predicted_returns?.[s] ?? 0); alloc[s]=num(d['Optimized Portfolio Spread']?.[s] ?? 0); });
+  d._ret = ret; d._price = price; d._alloc = alloc;
+
+  renderKpis(); renderPredTable(); renderPortfolio(); renderPerfTable(); setupPerfSelect();
+  showView('pred', state.pred); showView('perf', state.perf);
+}
+
+function renderKpis(){
+  const d = DATA, r = d._ret, a = d._alloc;
+  const hi = STOCKS.reduce((x,y)=> r[y]>r[x]?y:x), lo = STOCKS.reduce((x,y)=> r[y]<r[x]?y:x), big = STOCKS.reduce((x,y)=> a[y]>a[x]?y:x);
+  const k = [
+    [hi, pct(r[hi]), r[hi]>=0?'up':'down'],
+    [lo, pct(r[lo]), r[lo]>=0?'up':'down'],
+    [big, a[big].toFixed(1)+'% of portfolio', ''],
+  ];
+  document.querySelectorAll('#kpis .kpi').forEach((el,i)=>{
+    el.querySelector('.val').innerHTML = `<span class="tick">${k[i][0]}</span><span class="num ${k[i][2]}">${k[i][1]}</span>`;
+  });
+}
+
+function avatar(s){ return `<span class="avatar" style="background:${COLOR[s]}">${s.slice(0,3)}</span>`; }
+function pill(v){
+  if(Math.abs(v) < 0.005) return `<span class="pill flat">0.00%</span>`;
+  const up = v>0; return `<span class="pill ${up?'up':'down'}">${arrow(up)}${pct(v)}</span>`;
+}
+
+function renderPredTable(){
+  $('#pred-body').innerHTML = STOCKS.map(s => `
+    <tr><td><div class="stock">${avatar(s)}${s}</div></td>
+    <td class="mono">${usd(DATA._price[s])}</td>
+    <td>${pill(DATA._ret[s])}</td></tr>`).join('');
+}
+
+function renderPortfolio(){
+  const items = STOCKS.map(s=>[s,DATA._alloc[s]]).filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]);
+  $('#pf-count').textContent = items.length;
+  $('#pf-legend').innerHTML = items.length ? items.map(([s,v])=>`
+    <div class="lg"><i style="background:${COLOR[s]}"></i><span class="name">${s}</span>
+    <div class="bar"><span style="width:${v}%;background:${COLOR[s]}"></span></div><span class="v">${v.toFixed(1)}%</span></div>`).join('')
+    : '<div class="empty">No allocation returned.</div>';
+  drawDoughnut(items);
+}
+
+function renderPerfTable(){
+  const p = DATA.performance_tracker || {};
+  const idx = Object.keys(p.Date || {});
+  const stocks = idx.length ? Object.keys(p.Pred[idx[0]]) : STOCKS;
+  $('#perf-head').innerHTML =
+    `<tr><th rowspan="2">Date</th>${stocks.map(s=>`<th class="grp" colspan="2">${s}</th>`).join('')}</tr>` +
+    `<tr>${stocks.map(()=>`<th class="sub">Pred</th><th class="sub">Actual</th>`).join('')}</tr>`;
+  $('#perf-body').innerHTML = idx.length ? idx.map(i=>`
+    <tr><td class="mono"><b>${p.Date[i]}</b></td>${stocks.map(s=>
+      `<td class="mono c">${usd(num(p.Pred[i][s]))}</td><td class="mono act">${usd(num(p.Act[i][s]))}</td>`).join('')}</tr>`).join('')
+    : `<tr><td colspan="${stocks.length*2+1}" class="empty">No tracked days yet.</td></tr>`;
+}
+
+function setupPerfSelect(){
+  const p = DATA.performance_tracker || {}, idx = Object.keys(p.Date||{});
+  const stocks = idx.length ? Object.keys(p.Pred[idx[0]]) : [];
+  if(!state.perfSel) state.perfSel = new Set(stocks.slice(0,3));
+  const box = $('#perf-pills');
+  box.innerHTML = stocks.map(t=>`<button type="button" class="stk" data-s="${t}" style="--c:${COLOR[t]||'#888'}"><i></i>${t}</button>`).join('');
+  const sync = () => box.querySelectorAll('.stk').forEach(b=>b.setAttribute('aria-pressed', state.perfSel.has(b.dataset.s)));
+  box.onclick = e => { const b = e.target.closest('.stk'); if(!b) return;
+    state.perfSel.has(b.dataset.s) ? state.perfSel.delete(b.dataset.s) : state.perfSel.add(b.dataset.s); sync(); drawPerf(); };
+  $('#pf-all').onclick = () => { state.perfSel = new Set(stocks); sync(); drawPerf(); };
+  $('#pf-none').onclick = () => { state.perfSel = new Set(); sync(); drawPerf(); };
+  sync();
+}
+
+/* ---------- view toggles ---------- */
+function showView(target, view){
+  state[target] = view;
+  $(`#${target}-table`).hidden = view !== 'table';
+  $(`#${target}-chart`).hidden = view !== 'chart';
+  document.querySelectorAll(`.seg[data-target="${target}"] button`).forEach(b=> b.setAttribute('aria-pressed', b.dataset.view===view));
+  if(view==='chart') requestAnimationFrame(()=> target==='pred' ? drawPred() : drawPerf());
+}
+document.querySelectorAll('.seg[data-target] button').forEach(b=>{
+  b.addEventListener('click',()=> DATA && showView(b.closest('.seg').dataset.target, b.dataset.view));
+});
+document.querySelectorAll('#pred-metric button').forEach(b=>{
+  b.addEventListener('click',()=>{
+    state.metric = b.dataset.metric;
+    document.querySelectorAll('#pred-metric button').forEach(x=>x.setAttribute('aria-pressed', x===b));
+    drawPred();
+  });
+});
+
+/* ---------- charts ---------- */
+function base(){
+  Chart.defaults.font.family = 'Inter, system-ui, sans-serif';
+  Chart.defaults.color = css('--muted');
+  Chart.defaults.borderColor = css('--line');
+}
+function make(key, canvas, cfg){ charts[key]?.destroy(); base(); charts[key] = new Chart(canvas, cfg); }
+const tip = () => ({ backgroundColor: css('--card'), titleColor: css('--text'), bodyColor: css('--text'), borderColor: css('--line'),
+  borderWidth:1, padding:12, cornerRadius:10, boxPadding:6, usePointStyle:true });
+
+function drawDoughnut(items){
+  if(!items.length || typeof Chart==='undefined') return;
+  make('pf', $('#pf-canvas'), {
+    type:'doughnut',
+    data:{ labels:items.map(i=>i[0]), datasets:[{ data:items.map(i=>i[1]), backgroundColor:items.map(i=>COLOR[i[0]]),
+      borderColor:css('--card'), borderWidth:4, hoverOffset:8, borderRadius:6 }]},
+    options:{ cutout:'68%', maintainAspectRatio:true, plugins:{ legend:{display:false},
+      tooltip:{...tip(), callbacks:{label:c=>` ${c.label}: ${c.parsed.toFixed(1)}%`}} } }
+  });
+}
+
+function drawPred(){
+  if(typeof Chart==='undefined') return;
+  const isRet = state.metric==='returns';
+  const labels = STOCKS.slice();
+  const vals = labels.map(s => isRet ? DATA._ret[s] : DATA._price[s]);
+  const colors = labels.map(s => isRet ? (DATA._ret[s]>=0 ? css('--up') : css('--down')) : COLOR[s]);
+  make('pred', $('#pred-canvas'), {
+    type:'bar',
+    data:{ labels, datasets:[{ data:vals, backgroundColor:colors, borderRadius:8, maxBarThickness:34 }]},
+    options:{ maintainAspectRatio:false, indexAxis:'y',
+      scales:{ x:{ grid:{color:css('--line')}, ticks:{callback:v=> isRet? v+'%' : '$'+v} }, y:{ grid:{display:false} } },
+      plugins:{ legend:{display:false}, tooltip:{...tip(), callbacks:{label:c=> isRet ? ' '+pct(c.parsed.x) : ' '+usd(c.parsed.x)}} } }
+  });
+}
+
+function drawPerf(){
+  if(typeof Chart==='undefined') return;
+  const p = DATA.performance_tracker || {}, idx = Object.keys(p.Date||{});
+  const sel = idx.length ? Object.keys(p.Pred[idx[0]]).filter(t=>state.perfSel.has(t)) : [];
+  if(!idx.length || !sel.length){
+    charts.perf?.destroy(); charts.perf = null;
+    $('#perf-stats').innerHTML = `<div class="chip">${idx.length ? 'Pick one or more stocks above to plot them.' : 'No tracked days yet.'}</div>`;
+    return;
+  }
+  const dates = idx.map(i=>p.Date[i]);
+  const datasets = [];
+  sel.forEach(t=>{
+    const pred = idx.map(i=>num(p.Pred[i][t])), act = idx.map(i=>num(p.Act[i][t])), col = COLOR[t];
+    datasets.push({ label:t+' predicted', data:pred, borderColor:col, backgroundColor:col, tension:.3, borderWidth:3, pointRadius:4, pointHoverRadius:6 });
+    datasets.push({ label:t+' actual', data:act, borderColor:col, backgroundColor:css('--card'), tension:.3, borderWidth:3, pointRadius:4, pointHoverRadius:6,
+      borderDash:[6,5], pointBorderWidth:2 });
+  });
+  make('perf', $('#perf-canvas'), {
+    type:'line', data:{ labels:dates, datasets },
+    options:{ maintainAspectRatio:false, interaction:{mode:'nearest',intersect:false,axis:'x'},
+      scales:{ x:{grid:{display:false}}, y:{ grid:{color:css('--line')}, ticks:{callback:v=>'$'+v} } },
+      plugins:{ legend:{position:'top',align:'end',labels:{usePointStyle:true,boxWidth:8}},
+        tooltip:{...tip(), callbacks:{label:c=>` ${c.dataset.label}: ${usd(c.parsed.y)}`}} } }
+  });
+  $('#perf-stats').innerHTML = sel.map(t=>{
+    const e = idx.map(i=>{ const a=num(p.Act[i][t]); return (num(p.Pred[i][t])-a)/a*100; });
+    const mae = e.reduce((x,y)=>x+Math.abs(y),0)/e.length, bias = e.reduce((x,y)=>x+y,0)/e.length;
+    return `<div class="chip" style="border-color:${COLOR[t]}">${t} · error <b>${mae.toFixed(2)}%</b> · bias <b class="${bias>=0?'up':'down'}">${pct(bias)}</b></div>`;
+  }).join('') + `<div class="chip">Solid = predicted · dashed = actual · <b>${dates.length}</b> days</div>`;
+}
+
+/* re-theme charts when the OS switches light/dark */
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{
+  if(!DATA) return; renderPortfolio(); if(state.pred==='chart') drawPred(); if(state.perf==='chart') drawPerf();
+});
+
+load();
+</script>
+</body>
+</html>

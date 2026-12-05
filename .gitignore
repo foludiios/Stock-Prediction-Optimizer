@@ -1,0 +1,25 @@
+# Python environment
+venv/
+.venv/
+__pycache__/
+*.py[cod]
+
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Jupyter
+notebooks/
+.ipynb_checkpoints/
+
+# VS Code
+.vscode/
+
+# Test/cache files
+.pytest_cache/
+.coverage
+
+# OS files
+.DS_Store
+Thumbs.db

@@ -1,0 +1,765 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MarketPulse | AI Stock Dashboard</title>
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <style>
+        :root {
+            --bg: #0b1120;
+            --surface: #131e30;
+            --surface2: #19263a;
+            --border: #26364b;
+            --text: #f1f5f9;
+            --muted: #94a3b8;
+            --green: #34d399;
+            --red: #fb7185;
+            --blue: #38bdf8;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: var(--bg);
+            color: var(--text);
+            font-family: Arial, sans-serif;
+            min-height: 100vh;
+        }
+
+        .container {
+            width: min(1400px, 94%);
+            margin: auto;
+            padding: 35px 0;
+        }
+
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 35px;
+        }
+
+        .logo {
+            font-size: 25px;
+            font-weight: 800;
+        }
+
+        .logo span {
+            color: var(--blue);
+        }
+
+        .subtitle {
+            color: var(--muted);
+            font-size: 12px;
+            margin-top: 5px;
+            letter-spacing: 2px;
+        }
+
+        .status {
+            background: #12372f;
+            color: var(--green);
+            padding: 9px 14px;
+            border-radius: 30px;
+            font-size: 11px;
+        }
+
+        .summary {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 18px;
+            margin-bottom: 25px;
+        }
+
+        .card, .section {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+        }
+
+        .card {
+            padding: 22px;
+        }
+
+        .card-label {
+            color: var(--muted);
+            font-size: 12px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .card-value {
+            font-size: 27px;
+            font-weight: bold;
+            margin-top: 12px;
+        }
+
+        .green { color: var(--green); }
+        .red { color: var(--red); }
+        .blue { color: var(--blue); }
+
+        .section {
+            padding: 24px;
+            margin-bottom: 22px;
+        }
+
+        .section-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 15px;
+            flex-wrap: wrap;
+            margin-bottom: 23px;
+        }
+
+        h2 {
+            font-size: 17px;
+        }
+
+        .section-description {
+            color: var(--muted);
+            font-size: 12px;
+            margin-top: 6px;
+        }
+
+        .toggle-group {
+            display: flex;
+            background: var(--bg);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 4px;
+            gap: 4px;
+        }
+
+        .toggle-btn {
+            background: transparent;
+            border: none;
+            color: var(--muted);
+            padding: 8px 13px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 12px;
+        }
+
+        .toggle-btn.active {
+            background: var(--blue);
+            color: #07111f;
+            font-weight: bold;
+        }
+
+        .table-container {
+            width: 100%;
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            white-space: nowrap;
+        }
+
+        th {
+            color: var(--muted);
+            text-align: left;
+            font-size: 11px;
+            text-transform: uppercase;
+            padding: 14px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        td {
+            padding: 15px 14px;
+            font-size: 13px;
+            border-bottom: 1px solid #202e40;
+        }
+
+        tbody tr:hover {
+            background: var(--surface2);
+        }
+
+        .ticker {
+            font-weight: bold;
+        }
+
+        .positive {
+            color: var(--green);
+            font-weight: bold;
+        }
+
+        .negative {
+            color: var(--red);
+            font-weight: bold;
+        }
+
+        .chart-container {
+            position: relative;
+            width: 100%;
+            height: 350px;
+        }
+
+        .doughnut {
+            max-width: 480px;
+            height: 380px;
+            margin: auto;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        .loading, .error {
+            text-align: center;
+            color: var(--muted);
+            padding: 35px;
+        }
+
+        footer {
+            text-align: center;
+            color: var(--muted);
+            font-size: 11px;
+            padding: 20px;
+        }
+
+        @media(max-width: 750px) {
+            .summary {
+                grid-template-columns: 1fr;
+            }
+
+            .container {
+                width: 92%;
+                padding-top: 22px;
+            }
+
+            .section {
+                padding: 17px;
+            }
+
+            .card-value {
+                font-size: 23px;
+            }
+
+            .chart-container {
+                height: 300px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <header>
+        <div>
+            <div class="logo">MARKET<span>PULSE</span></div>
+            <div class="subtitle">AI STOCK INTELLIGENCE</div>
+        </div>
+        <div class="status">● DASHBOARD ACTIVE</div>
+    </header>
+
+    <div class="summary">
+
+        <div class="card">
+            <div class="card-label">Today's Date</div>
+            <div class="card-value blue" id="today">--</div>
+        </div>
+
+        <div class="card">
+            <div class="card-label">Prediction Date</div>
+            <div class="card-value" id="predictionDate">--</div>
+        </div>
+
+        <div class="card">
+            <div class="card-label">Top Predicted Return</div>
+            <div class="card-value green" id="topReturn">--</div>
+            <div class="section-description" id="topStock">--</div>
+        </div>
+
+    </div>
+
+    <!-- STOCK PREDICTIONS -->
+
+    <section class="section">
+
+        <div class="section-header">
+            <div>
+                <h2>Stock Predictions</h2>
+                <div class="section-description">
+                    Predicted prices and expected returns
+                </div>
+            </div>
+
+            <div class="toggle-group">
+                <button class="toggle-btn active"
+                    onclick="switchView('predictions','table',this)">
+                    Table
+                </button>
+
+                <button class="toggle-btn"
+                    onclick="switchView('predictions','chart',this)">
+                    Graph
+                </button>
+            </div>
+        </div>
+
+        <div id="predictionsTable" class="table-container">
+            <div class="loading">Loading predictions...</div>
+        </div>
+
+        <div id="predictionsChart" class="chart-container hidden">
+            <canvas id="predictionCanvas"></canvas>
+        </div>
+
+    </section>
+
+    <!-- PORTFOLIO ALLOCATION -->
+
+    <section class="section">
+
+        <div class="section-header">
+            <div>
+                <h2>Optimized Portfolio Allocation</h2>
+                <div class="section-description">
+                    Model-generated portfolio distribution
+                </div>
+            </div>
+
+            <div class="toggle-group">
+                <button class="toggle-btn active"
+                    onclick="switchView('portfolio','chart',this)">
+                    Doughnut
+                </button>
+
+                <button class="toggle-btn"
+                    onclick="switchView('portfolio','table',this)">
+                    Table
+                </button>
+            </div>
+        </div>
+
+        <div id="portfolioChart" class="chart-container doughnut">
+            <canvas id="portfolioCanvas"></canvas>
+        </div>
+
+        <div id="portfolioTable" class="table-container hidden"></div>
+
+    </section>
+
+    <!-- PERFORMANCE TRACKER -->
+
+    <section class="section">
+
+        <div class="section-header">
+            <div>
+                <h2>Model Performance Tracker</h2>
+                <div class="section-description">
+                    Predicted versus actual stock prices
+                </div>
+            </div>
+
+            <div class="toggle-group">
+                <button class="toggle-btn active"
+                    onclick="switchView('performance','table',this)">
+                    Table
+                </button>
+
+                <button class="toggle-btn"
+                    onclick="switchView('performance','chart',this)">
+                    Graph
+                </button>
+            </div>
+        </div>
+
+        <div id="performanceTable" class="table-container">
+            <div class="loading">Loading performance data...</div>
+        </div>
+
+        <div id="performanceChart" class="chart-container hidden">
+            <canvas id="performanceCanvas"></canvas>
+        </div>
+
+    </section>
+
+    <footer>
+        MARKETPULSE © 2026 | AI-POWERED STOCK INTELLIGENCE
+    </footer>
+
+</div>
+
+<script>
+
+
+const API_URL = "/predictions";
+
+let predictionChart = null;
+let portfolioChart = null;
+let performanceChart = null;
+
+
+// FETCH API DATA
+
+async function loadDashboard() {
+    try {
+        const response = await fetch(API_URL);
+
+        if (!response.ok) {
+            throw new Error("API request failed");
+        }
+
+        const data = await response.json();
+
+        renderSummary(data);
+        renderPredictions(data);
+        renderPortfolio(data);
+        renderPerformance(data);
+
+    } catch (error) {
+        console.error(error);
+
+        document.querySelectorAll(".loading").forEach(el => {
+            el.textContent = "Unable to load dashboard data.";
+        });
+    }
+}
+
+
+// SUMMARY CARDS
+
+function renderSummary(data) {
+    document.getElementById("today").textContent = data.today;
+
+    document.getElementById("predictionDate").textContent =
+        data.prediction_date;
+
+    const sorted = Object.entries(data.predicted_returns)
+        .sort((a, b) => parseFloat(b[1]) - parseFloat(a[1]));
+
+    if (sorted.length) {
+        document.getElementById("topReturn").textContent =
+            sorted[0][1];
+
+        document.getElementById("topStock").textContent =
+            sorted[0][0];
+    }
+}
+
+
+// STOCK PREDICTIONS
+
+function renderPredictions(data) {
+    const predictions = data.predictions;
+    const returns = data.predicted_returns;
+    const stocks = Object.keys(predictions);
+
+    let html = `
+        <table>
+        <thead>
+            <tr>
+                <th>Stock</th>
+                <th>Predicted Price</th>
+                <th>Predicted Return</th>
+            </tr>
+        </thead>
+        <tbody>`;
+
+    stocks.forEach(stock => {
+        const value = parseFloat(returns[stock]);
+        const color = value >= 0 ? "positive" : "negative";
+
+        html += `
+            <tr>
+                <td class="ticker">${stock}</td>
+                <td>$${Number(predictions[stock]).toFixed(2)}</td>
+                <td class="${color}">${returns[stock]}</td>
+            </tr>`;
+    });
+
+    html += "</tbody></table>";
+
+    document.getElementById("predictionsTable").innerHTML = html;
+
+    if (predictionChart) predictionChart.destroy();
+
+    predictionChart = new Chart(
+        document.getElementById("predictionCanvas"),
+        {
+            type: "bar",
+            data: {
+                labels: stocks,
+                datasets: [
+                    {
+                        label: "Predicted Price ($)",
+                        data: stocks.map(s => predictions[s]),
+                        backgroundColor: "#38bdf8",
+                        yAxisID: "y"
+                    },
+                    {
+                        label: "Predicted Return (%)",
+                        data: stocks.map(s => parseFloat(returns[s])),
+                        backgroundColor: "#34d399",
+                        yAxisID: "y1"
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                interaction: {
+                    mode: "index",
+                    intersect: false
+                },
+                plugins: {
+                    legend: {
+                        labels: { color: "#cbd5e1" }
+                    }
+                },
+                scales: {
+                    x: {
+                        ticks: { color: "#94a3b8" }
+                    },
+                    y: {
+                        position: "left",
+                        ticks: { color: "#94a3b8" },
+                        title: {
+                            display: true,
+                            text: "Price ($)",
+                            color: "#94a3b8"
+                        }
+                    },
+                    y1: {
+                        position: "right",
+                        ticks: { color: "#94a3b8" },
+                        title: {
+                            display: true,
+                            text: "Return (%)",
+                            color: "#94a3b8"
+                        },
+                        grid: { drawOnChartArea: false }
+                    }
+                }
+            }
+        }
+    );
+}
+
+
+// PORTFOLIO ALLOCATION
+
+function renderPortfolio(data) {
+    const portfolio = data["Optimized Portfolio Spread"];
+    const stocks = Object.keys(portfolio);
+    const values = stocks.map(s => parseFloat(portfolio[s]));
+
+    const colors = [
+        "#38bdf8", "#34d399", "#a78bfa", "#fbbf24",
+        "#fb7185", "#818cf8", "#2dd4bf", "#f97316",
+        "#e879f9", "#60a5fa", "#a3e635", "#f472b6"
+    ];
+
+    let html = `
+        <table>
+        <thead>
+            <tr>
+                <th>Stock</th>
+                <th>Allocation</th>
+            </tr>
+        </thead>
+        <tbody>`;
+
+    stocks.forEach(stock => {
+        html += `
+            <tr>
+                <td class="ticker">${stock}</td>
+                <td>${portfolio[stock]}</td>
+            </tr>`;
+    });
+
+    html += "</tbody></table>";
+
+    document.getElementById("portfolioTable").innerHTML = html;
+
+    if (portfolioChart) portfolioChart.destroy();
+
+    portfolioChart = new Chart(
+        document.getElementById("portfolioCanvas"),
+        {
+            type: "doughnut",
+            data: {
+                labels: stocks,
+                datasets: [{
+                    data: values,
+                    backgroundColor: colors,
+                    borderColor: "#131e30",
+                    borderWidth: 4,
+                    hoverOffset: 10
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                cutout: "70%",
+                plugins: {
+                    legend: {
+                        position: "right",
+                        labels: {
+                            color: "#cbd5e1",
+                            padding: 15
+                        }
+                    }
+                }
+            }
+        }
+    );
+}
+
+
+// PERFORMANCE TRACKER
+
+function renderPerformance(data) {
+    const tracker = data.performance_tracker;
+
+    const dates = Object.values(tracker.Date);
+    const predictions = tracker.Pred;
+    const actuals = tracker.Act;
+
+    const stocks = Object.keys(predictions[0] || {});
+
+    // PERFORMANCE TABLE
+
+    let html = `
+        <table>
+        <thead>
+            <tr>
+                <th>Date</th>`;
+
+    stocks.forEach(stock => {
+        html += `
+            <th>${stock} Pred</th>
+            <th>${stock} Actual</th>`;
+    });
+
+    html += "</tr></thead><tbody>";
+
+    dates.forEach((date, index) => {
+        html += `<tr><td>${date}</td>`;
+
+        stocks.forEach(stock => {
+            html += `
+                <td>$${Number(predictions[index][stock]).toFixed(2)}</td>
+                <td>$${Number(actuals[index][stock]).toFixed(2)}</td>`;
+        });
+
+        html += "</tr>";
+    });
+
+    html += "</tbody></table>";
+
+    document.getElementById("performanceTable").innerHTML = html;
+
+
+    // PERFORMANCE GRAPH
+
+    if (performanceChart) performanceChart.destroy();
+
+    const colors = [
+        "#38bdf8", "#34d399", "#a78bfa", "#fbbf24",
+        "#fb7185", "#818cf8", "#2dd4bf", "#f97316",
+        "#e879f9", "#60a5fa", "#a3e635", "#f472b6"
+    ];
+
+    const datasets = [];
+
+    stocks.forEach((stock, index) => {
+        const color = colors[index % colors.length];
+
+        datasets.push({
+            label: stock + " Predicted",
+            data: dates.map((_, i) => predictions[i][stock]),
+            borderColor: color,
+            borderDash: [6, 4],
+            tension: 0.3
+        });
+
+        datasets.push({
+            label: stock + " Actual",
+            data: dates.map((_, i) => actuals[i][stock]),
+            borderColor: color,
+            tension: 0.3
+        });
+    });
+
+    performanceChart = new Chart(
+        document.getElementById("performanceCanvas"),
+        {
+            type: "line",
+            data: {
+                labels: dates,
+                datasets: datasets
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                interaction: {
+                    mode: "index",
+                    intersect: false
+                },
+                plugins: {
+                    legend: {
+                        labels: {
+                            color: "#cbd5e1"
+                        }
+                    }
+                },
+                scales: {
+                    x: {
+                        ticks: { color: "#94a3b8" }
+                    },
+                    y: {
+                        ticks: { color: "#94a3b8" }
+                    }
+                }
+            }
+        }
+    );
+}
+
+
+// TABLE / GRAPH SWITCHING
+
+function switchView(section, view, button) {
+    const table = document.getElementById(section + "Table");
+    const chart = document.getElementById(section + "Chart");
+
+    table.classList.toggle("hidden", view !== "table");
+    chart.classList.toggle("hidden", view !== "chart");
+
+    button.parentElement.querySelectorAll("button")
+        .forEach(btn => btn.classList.remove("active"));
+
+    button.classList.add("active");
+
+    if (view === "chart") {
+        setTimeout(() => {
+            if (section === "predictions") predictionChart?.resize();
+            if (section === "portfolio") portfolioChart?.resize();
+            if (section === "performance") performanceChart?.resize();
+        }, 50);
+    }
+}
+
+
+// START DASHBOARD
+
+loadDashboard();
+
+</script>
+
+</body>
+</html>
