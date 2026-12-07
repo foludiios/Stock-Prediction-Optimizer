@@ -68,7 +68,7 @@ def update_logs_preds(currentpreds=CurrentPreds, LogsFile=PredLogs):
         new_rows["Date"] = currentpreds["Date"]
 
         for col in currentpreds.columns:
-            if col != "Date":
+            if col not in ["Date", "Unnamed: 0"]:
                 new_rows[f"Pred_{col}"] = currentpreds[col].values
                 new_rows[f"Act_{col}"] = None
 
@@ -93,7 +93,7 @@ def update_logs_acts(datahistory=DataHistory, LogsFile=PredLogs):
     history = datahistory.set_index("Date")
 
     for col in datahistory.columns:
-        if col == "Date":
+        if col in ["Date", "Unnamed: 0"]:
             continue
 
         pred_col = f"Pred_{col}"
