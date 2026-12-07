@@ -1,9 +1,8 @@
-
 name: Daily Forecast Update
 
 on:
   schedule:
-    # Every day at 6:17 AM Lagos time
+    # Every day at 6:17 AM Lagos time 
     - cron: '17 6 * * *'
       timezone: 'Africa/Lagos'
 
