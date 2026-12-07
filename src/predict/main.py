@@ -24,6 +24,12 @@ def predict(datahistory=DataHistory, currentpreds=CurrentPreds):
 
     pred_df.to_csv(currentpreds)
 
+def clean_logs(predlogs=PredLogs):
+    path = Path(predlogs)
+    df = pd.read_csv(path)
+    df = df.drop(columns=["Pred_Unnamed: 0", "Act_Unnamed: 0"], errors="ignore")
+    df.to_csv(path, index=False)
+
 def run_pipeline():
     pull()
     if Path(PredLogs).exists():
@@ -32,7 +38,9 @@ def run_pipeline():
     predict()
     update_returns(), 
     optimize_portfolio(),
-    update_logs_preds()
+    update_logs_preds(),
+    if Path(PredLogs).exists():
+        clean_logs()
 
 
 if __name__ == "__main__":
